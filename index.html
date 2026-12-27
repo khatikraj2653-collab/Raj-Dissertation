@@ -740,7 +740,7 @@ footer{position:relative;z-index:10;text-align:center;padding:1.75rem;border-top
 <section class="section" id="sec-wcloud">
   <div class="sh sr"><span class="obj-tag ot-g">PRISMA Clusters</span><h2>Research Landscape — 8 Thematic Clusters from 209 Papers</h2></div>
   <div class="wc-wrap sr">
-    <div class="section-label">Themes from <a href="https://arxiv.org/abs/2602.22500" target="_blank" rel="noopener" style="color:inherit">Mensikova et al. (2026)</a> · Sentence-BERT + UMAP + HDBSCAN · Word size = paper count · Hover to explore</div>
+    <div class="section-label">Themes from <a href="https://arxiv.org/abs/2602.22500" target="_blank" rel="noopener" style="color:inherit">Mensikova et al. (2026)</a> · Sentence-BERT + UMAP + HDBSCAN · Hover to explore</div>
     <div style="position:relative">
       <canvas id="wcCanvas" height="400"></canvas>
       <div class="wc-tooltip" id="wcTip"></div>
@@ -1520,14 +1520,14 @@ new IntersectionObserver(e=>{if(e[0].isIntersecting)runBattle();},{threshold:0.3
 /* ── WORD CLOUD ── */
 (function(){
   const CLUSTERS=[
-    {label:'Construction & Process Optimisation', count:48,color:'#B44FFF',words:['neural networks','genetic algorithms','construction','process optimisation','building materials','concrete']},
-    {label:'Sustainable Product & Circular Economy', count:35,color:'#00E5FF',words:['ML analysis','decision-support','product design','circular economy','eco-design','sustainability']},
-    {label:'Water Treatment Technologies',        count:30,color:'#00FF87',words:['water treatment','ML toxicity','deep neural networks','wastewater','purification','toxicity prediction']},
-    {label:'Biosynthesis & Circular Economy',     count:26,color:'#FFD60A',words:['biosynthesis','transformers','gradient boosting','bioenergy','circular economy','language models']},
-    {label:'Agriculture & Energy Systems',        count:22,color:'#FF7A2F',words:['random forest','Gaussian kernel','agriculture','energy systems','food systems','neural networks']},
-    {label:'AI–LCA Decision-Making',              count:19,color:'#FF3B3B',words:['generative design','predictive modelling','decision-making','AI integration','LCA workflow','multi-criteria']},
-    {label:'Predicting Life Cycle Emissions',     count:17,color:'#A78BFA',words:['random forest','gradient boosting','GWP100','carbon footprint','emissions','XGBoost']},
-    {label:'Environmental Impact Prediction',     count:12,color:'#34D399',words:['random forest','neural networks','XGBoost','environmental impact','product LCA','impact prediction']},
+    {label:'Construction & Process Optimisation', color:'#B44FFF',words:['neural networks','genetic algorithms','construction','process optimisation','building materials','concrete']},
+    {label:'Sustainable Product & Circular Economy', color:'#00E5FF',words:['ML analysis','decision-support','product design','circular economy','eco-design','sustainability']},
+    {label:'Water Treatment Technologies',        color:'#00FF87',words:['water treatment','ML toxicity','deep neural networks','wastewater','purification','toxicity prediction']},
+    {label:'Biosynthesis & Circular Economy',     color:'#FFD60A',words:['biosynthesis','transformers','gradient boosting','bioenergy','circular economy','language models']},
+    {label:'Agriculture & Energy Systems',        color:'#FF7A2F',words:['random forest','Gaussian kernel','agriculture','energy systems','food systems','neural networks']},
+    {label:'AI–LCA Decision-Making',              color:'#FF3B3B',words:['generative design','predictive modelling','decision-making','AI integration','LCA workflow','multi-criteria']},
+    {label:'Predicting Life Cycle Emissions',     color:'#A78BFA',words:['random forest','gradient boosting','GWP100','carbon footprint','emissions','XGBoost']},
+    {label:'Environmental Impact Prediction',     color:'#34D399',words:['random forest','neural networks','XGBoost','environmental impact','product LCA','impact prediction']},
   ];
 
   const canvas=document.getElementById('wcCanvas');
@@ -1540,20 +1540,19 @@ new IntersectionObserver(e=>{if(e[0].isIntersecting)runBattle();},{threshold:0.3
   CLUSTERS.forEach(c=>{
     const d=document.createElement('div');
     d.className='wcl-item';
-    d.innerHTML=`<div class="wcl-dot" style="background:${c.color};box-shadow:0 0 6px ${c.color}88"></div><span>${c.label}</span><span class="wcl-count">${c.count}</span>`;
+    d.innerHTML=`<div class="wcl-dot" style="background:${c.color};box-shadow:0 0 6px ${c.color}88"></div><span>${c.label}</span>`;
     legend.appendChild(d);
   });
 
   // Build word list
   const words=[];
   CLUSTERS.forEach(c=>{
-    const mainSz=Math.round(14+c.count*0.36);
-    words.push({text:c.label,size:mainSz,color:c.color,alpha:1,weight:700,isMain:true,cluster:c.label,count:c.count});
+    words.push({text:c.label,color:c.color,alpha:1,weight:700,isMain:true,cluster:c.label});
     c.words.forEach(w=>{
-      words.push({text:w,size:Math.round(9+c.count*0.11),color:c.color,alpha:0.55,weight:400,isMain:false,cluster:c.label,count:c.count});
+      words.push({text:w,color:c.color,alpha:0.55,weight:400,isMain:false,cluster:c.label});
     });
   });
-  words.sort((a,b)=>b.size-a.size);
+  words.sort((a,b)=>b.isMain-a.isMain);
 
   function draw(){
     const W=canvas.parentElement.offsetWidth||680;
@@ -1567,6 +1566,13 @@ new IntersectionObserver(e=>{if(e[0].isIntersecting)runBattle();},{threshold:0.3
     const ctx=canvas.getContext('2d');
     ctx.scale(dpr,dpr);
     ctx.clearRect(0,0,W,H);
+
+    // Same size for every topic name, shrunk if needed so the longest fits
+    ctx.font='700 22px "JetBrains Mono",monospace';
+    const widest=Math.max(...CLUSTERS.map(c=>ctx.measureText(c.label).width));
+    const mainSz=Math.min(22,Math.floor(22*(W-24)/widest));
+    const subSz=Math.max(9,Math.round(mainSz*0.55));
+    words.forEach(w=>{w.size=w.isMain?mainSz:subSz;});
 
     const placed=[];
 
@@ -1620,7 +1626,7 @@ new IntersectionObserver(e=>{if(e[0].isIntersecting)runBattle();},{threshold:0.3
       }
       if(found){
         canvas.style.cursor='pointer';
-        tip.textContent=found.isMain?`${found.cluster} — ${found.count} papers`:`"${found.text}" · ${found.cluster}`;
+        tip.textContent=found.isMain?found.cluster:`"${found.text}" · ${found.cluster}`;
         tip.className='wc-tooltip on';
       } else {
         canvas.style.cursor='crosshair';
